@@ -21,6 +21,10 @@ from redis_commands import (
     enhance_data_types,
     FOCUS_COMMANDS,
     EXCLUDED_COMMANDS,
+    COMMAND_SEQUENCES,
+    SEQUENCE_RATIO,
+    KEY_POOL_ALL,
+    KEY_POOL_STRINGS,
 )
 
 # Constants
@@ -314,12 +318,27 @@ class TestCase:
         self.redis_client = None
 
     def generate_test_case(self, num_commands=None):
-        """Generates a test case with random commands"""
+        """Generates a test case with random commands and crash-prone sequences"""
         if num_commands is None:
             num_commands = random.randint(1, MAX_COMMANDS_PER_TEST)
 
         generated_commands = []
-        for _ in range(num_commands):
+
+        # Potentially inject one or more command sequence patterns
+        if random.random() < SEQUENCE_RATIO and COMMAND_SEQUENCES:
+            # Pick 1-2 random sequence patterns
+            num_seqs = random.randint(1, min(2, len(COMMAND_SEQUENCES)))
+            chosen_seqs = random.sample(COMMAND_SEQUENCES, num_seqs)
+            for seq_func in chosen_seqs:
+                try:
+                    seq_commands = seq_func()
+                    generated_commands.extend(seq_commands)
+                except Exception:
+                    pass  # Skip failed sequence generation
+
+        # Fill remaining slots with random commands
+        remaining = max(0, num_commands - len(generated_commands))
+        for _ in range(remaining):
             command, args = RedisCommandGenerator.generate_random_command()
             generated_commands.append((command, args))
 
@@ -449,8 +468,26 @@ class AFLFuzzer:
                 # If no parsed commands, generate all random ones
                 self.test_cases = test_case.generate_test_case(num_commands)
 
-            # Shuffle the commands
-            random.shuffle(self.test_cases)
+            # Potentially inject a command sequence pattern
+            if random.random() < SEQUENCE_RATIO and COMMAND_SEQUENCES:
+                try:
+                    seq_func = random.choice(COMMAND_SEQUENCES)
+                    seq_commands = seq_func()
+                    # Insert sequence at a random position
+                    insert_pos = random.randint(0, len(self.test_cases))
+                    for i, cmd in enumerate(seq_commands):
+                        self.test_cases.insert(insert_pos + i, cmd)
+                except Exception:
+                    pass
+
+            # Shuffle non-sequence commands but keep sequences somewhat intact
+            # We do a partial shuffle: split into chunks and shuffle chunks
+            if len(self.test_cases) > 5:
+                chunk_size = random.randint(3, 7)
+                chunks = [self.test_cases[i:i+chunk_size]
+                          for i in range(0, len(self.test_cases), chunk_size)]
+                random.shuffle(chunks)
+                self.test_cases = [cmd for chunk in chunks for cmd in chunk]
 
             print(f"Generated {len(self.test_cases)} total commands for testing")
             return True

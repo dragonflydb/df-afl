@@ -1,0 +1,11 @@
+JSON.SET fz:json:0 $ {"a":{"b":{"c":{"d":{"e":{"f":{"g":{"h":{"i":{"j":"deep"}}}}}}}}}}
+JSON.GET fz:json:0 $
+JSON.TYPE fz:json:0 $.a.b.c
+JSON.OBJKEYS fz:json:0 $.a
+JSON.SET fz:json:1 $ {"arr":[1,2,3,4,5],"nested":{"arr":[10,20,30]}}
+JSON.ARRAPPEND fz:json:1 $.arr 6 7
+JSON.ARRPOP fz:json:1 $.arr -1
+JSON.ARRTRIM fz:json:1 $.arr 0 2
+JSON.ARRINSERT fz:json:1 $.arr 0 99
+JSON.MERGE fz:json:1 $ {"new_field":"merged"}
+JSON.DEL fz:json:0 $

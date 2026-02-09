@@ -1,0 +1,8 @@
+SET fz:str:0 value1
+MULTI
+SET fz:str:0 value2
+GET fz:str:0
+INCR fz:str:1
+HSET fz:hash:0 field:0 val
+EXEC
+GET fz:str:0

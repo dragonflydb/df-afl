@@ -1,0 +1,10 @@
+GEOADD fz:geo:0 0 0 origin
+GEOADD fz:geo:0 180 85.05112878 northeast_max
+GEOADD fz:geo:0 -180 -85.05112878 southwest_max
+GEOADD fz:geo:0 179.999999 89.999999 near_pole
+GEODIST fz:geo:0 origin northeast_max km
+GEORADIUS fz:geo:0 0 0 20000 km WITHCOORD WITHDIST ASC
+GEOSEARCH fz:geo:0 FROMLONLAT 0 0 BYRADIUS 20000 km COUNT 100 ASC
+GEORADIUSBYMEMBER fz:geo:0 origin 20000 km WITHCOORD
+GEOPOS fz:geo:0 origin northeast_max southwest_max
+GEOHASH fz:geo:0 origin near_pole

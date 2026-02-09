@@ -1,0 +1,13 @@
+XADD fz:stream:0 * field1 value1
+XADD fz:stream:0 * field2 value2
+XADD fz:stream:0 * field3 value3
+XGROUP CREATE fz:stream:0 group:0 0 MKSTREAM
+XREADGROUP GROUP group:0 consumer:0 STREAMS fz:stream:0 >
+XPENDING fz:stream:0 group:0
+XAUTOCLAIM fz:stream:0 group:0 consumer:1 0 0-0
+XINFO GROUPS fz:stream:0
+XINFO STREAM fz:stream:0 FULL
+XRANGE fz:stream:0 - +
+XREVRANGE fz:stream:0 + -
+XLEN fz:stream:0
+XTRIM fz:stream:0 MAXLEN 1

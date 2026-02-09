@@ -1,0 +1,18 @@
+SET fz:str:0 ""
+SET fz:str:1 9223372036854775807
+SET fz:str:2 -9223372036854775808
+INCR fz:str:1
+DECR fz:str:2
+INCRBYFLOAT fz:str:0 inf
+INCRBYFLOAT fz:str:0 -inf
+INCRBYFLOAT fz:str:0 nan
+ZADD fz:zset:0 +inf member_inf
+ZADD fz:zset:0 -inf member_neg_inf
+ZADD fz:zset:0 nan member_nan
+ZRANGEBYSCORE fz:zset:0 -inf +inf
+SORT fz:list:0 ALPHA
+SORT fz:list:0 ASC LIMIT 0 3
+OBJECT ENCODING fz:str:0
+OBJECT ENCODING fz:zset:0
+RANDOMKEY
+DUMP fz:str:0

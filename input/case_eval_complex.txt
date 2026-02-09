@@ -1,0 +1,9 @@
+SET fz:str:0 lua_test
+EVAL "return redis.call('GET',KEYS[1])" 1 fz:str:0
+EVAL "redis.call('SET',KEYS[1],'modified'); return redis.call('GET',KEYS[1])" 1 fz:str:0
+EVAL "local t = {}; for i=1,100 do t[i] = redis.call('INCR',KEYS[1]) end; return t" 1 fz:str:1
+EVAL "local ok,err = pcall(redis.call,'INVALID'); return err" 0
+MULTI
+EVAL "return redis.call('SET',KEYS[1],'in_multi_eval')" 1 fz:str:0
+GET fz:str:0
+EXEC

@@ -1,0 +1,13 @@
+LPUSH fz:list:0 a b c d e
+RPOPLPUSH fz:list:0 fz:list:1
+LMOVE fz:list:0 fz:list:1 LEFT RIGHT
+RPOPLPUSH fz:list:0 fz:list:1
+RENAME fz:list:0 fz:list:1
+LRANGE fz:list:1 0 -1
+ZADD fz:zset:0 1 m1 2 m2 3 m3 4 m4 5 m5
+ZPOPMIN fz:zset:0
+ZPOPMAX fz:zset:0
+ZPOPMIN fz:zset:0 3
+ZRANGESTORE fz:zset:1 fz:zset:0 0 -1
+ZINTERSTORE fz:zset:2 2 fz:zset:0 fz:zset:1
+ZUNIONSTORE fz:zset:3 2 fz:zset:0 fz:zset:1 WEIGHTS 1 2

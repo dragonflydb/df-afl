@@ -1,0 +1,11 @@
+SET fz:str:0 string_value
+LPUSH fz:list:0 list_elem1 list_elem2
+HSET fz:hash:0 f1 v1 f2 v2
+SADD fz:set:0 member1 member2 member3
+ZADD fz:zset:0 1.0 zm1 2.0 zm2
+RENAME fz:str:0 fz:list:0
+TYPE fz:list:0
+COPY fz:list:0 fz:str:0
+COPY fz:hash:0 fz:str:0 REPLACE
+RENAME fz:hash:0 fz:set:0
+TYPE fz:set:0

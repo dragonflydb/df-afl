@@ -1,0 +1,9 @@
+FT.CREATE idx:0 ON HASH PREFIX 1 fz:hash: SCHEMA field:0 TEXT SORTABLE field:1 NUMERIC SORTABLE field:2 TAG
+HSET fz:hash:0 field:0 "hello world test" field:1 42 field:2 tag1,tag2
+HSET fz:hash:1 field:0 "another document" field:1 99 field:2 tag3
+FT.SEARCH idx:0 hello
+FT.SEARCH idx:0 @field:1:[0 100]
+FT.SEARCH idx:0 @field:2:{tag1|tag2}
+FT.SEARCH idx:0 * SORTBY field:1 ASC LIMIT 0 10
+FT.INFO idx:0
+FT.DROPINDEX idx:0

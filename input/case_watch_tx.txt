@@ -1,0 +1,7 @@
+SET fz:str:0 original
+WATCH fz:str:0
+MULTI
+SET fz:str:0 changed
+GET fz:str:0
+EXEC
+UNWATCH

@@ -61,40 +61,102 @@ REDIS_COMMANDS = {
     "DEL": {"args": ["key"], "optional_args": ["key ..."]},
     "EXISTS": {"args": ["key"], "optional_args": ["key ..."]},
     "EXPIRE": {"args": ["key", "seconds"], "optional_args": ["NX|XX|GT|LT"]},
+    "EXPIREAT": {"args": ["key", "unix-time"], "optional_args": ["NX|XX|GT|LT"]},
+    "EXPIRETIME": {"args": ["key"], "optional_args": []},
+    "PEXPIRE": {"args": ["key", "milliseconds"], "optional_args": ["NX|XX|GT|LT"]},
+    "PEXPIREAT": {"args": ["key", "unix-time-ms"], "optional_args": ["NX|XX|GT|LT"]},
+    "PEXPIRETIME": {"args": ["key"], "optional_args": []},
     "TTL": {"args": ["key"], "optional_args": []},
+    "PTTL": {"args": ["key"], "optional_args": []},
     "PERSIST": {"args": ["key"], "optional_args": []},
     "TYPE": {"args": ["key"], "optional_args": []},
     "RENAME": {"args": ["key", "newkey"], "optional_args": []},
     "RENAMENX": {"args": ["key", "newkey"], "optional_args": []},
     "KEYS": {"args": ["pattern"], "optional_args": []},
     "SCAN": {"args": ["cursor"], "optional_args": ["MATCH pattern", "COUNT count"]},
+    "COPY": {"args": ["source", "destination"], "optional_args": ["DB index", "REPLACE"]},
+    "DUMP": {"args": ["key"], "optional_args": []},
+    "RESTORE": {
+        "args": ["key", "ttl", "serialized-value"],
+        "optional_args": ["REPLACE", "ABSTTL", "IDLETIME seconds", "FREQ frequency"],
+    },
+    "TOUCH": {"args": ["key"], "optional_args": ["key ..."]},
+    "UNLINK": {"args": ["key"], "optional_args": ["key ..."]},
+    "RANDOMKEY": {"args": [], "optional_args": []},
+    "OBJECT ENCODING": {"args": ["key"], "optional_args": []},
+    "OBJECT HELP": {"args": [], "optional_args": []},
+    "OBJECT FREQ": {"args": ["key"], "optional_args": []},
+    "OBJECT IDLETIME": {"args": ["key"], "optional_args": []},
+    "OBJECT REFCOUNT": {"args": ["key"], "optional_args": []},
+    "SORT": {
+        "args": ["key"],
+        "optional_args": [
+            "BY pattern",
+            "LIMIT offset count",
+            "GET pattern",
+            "ASC|DESC",
+            "ALPHA",
+            "STORE destination",
+        ],
+    },
+    "MOVE": {"args": ["key", "db"], "optional_args": []},
+    # Dragonfly-specific generic commands
+    "STICK": {"args": ["key"], "optional_args": ["key ..."]},
+    "DELEX": {"args": ["key"], "optional_args": ["key ..."]},
+    "FIELDEXPIRE": {"args": ["key", "seconds"], "optional_args": ["field", "field ..."]},
+    "FIELDTTL": {"args": ["key"], "optional_args": ["field", "field ..."]},
     # String operations commands
-    "SET": {"args": ["key", "value"], "optional_args": ["EX seconds", "PX milliseconds", "NX|XX"]},
+    "SET": {
+        "args": ["key", "value"],
+        "optional_args": ["EX seconds", "PX milliseconds", "EXAT unix-time", "PXAT unix-time-ms", "NX|XX", "KEEPTTL", "GET"],
+    },
     "GET": {"args": ["key"], "optional_args": []},
+    "GETDEL": {"args": ["key"], "optional_args": []},
+    "GETEX": {
+        "args": ["key"],
+        "optional_args": ["EX seconds", "PX milliseconds", "EXAT unix-time", "PXAT unix-time-ms", "PERSIST"],
+    },
+    "GETSET": {"args": ["key", "value"], "optional_args": []},
     "MGET": {"args": ["key"], "optional_args": ["key ..."]},
     "MSET": {"args": ["key value"], "optional_args": ["key value ..."]},
+    "MSETNX": {"args": ["key value"], "optional_args": ["key value ..."]},
+    "SETEX": {"args": ["key", "seconds", "value"], "optional_args": []},
+    "PSETEX": {"args": ["key", "milliseconds", "value"], "optional_args": []},
+    "SETNX": {"args": ["key", "value"], "optional_args": []},
     "INCR": {"args": ["key"], "optional_args": []},
     "INCRBY": {"args": ["key", "increment"], "optional_args": []},
+    "INCRBYFLOAT": {"args": ["key", "float_increment"], "optional_args": []},
     "DECR": {"args": ["key"], "optional_args": []},
     "DECRBY": {"args": ["key", "decrement"], "optional_args": []},
     "APPEND": {"args": ["key", "value"], "optional_args": []},
+    "PREPEND": {"args": ["key", "value"], "optional_args": []},
     "STRLEN": {"args": ["key"], "optional_args": []},
     "GETRANGE": {"args": ["key", "start", "end"], "optional_args": []},
+    "SUBSTR": {"args": ["key", "start", "end"], "optional_args": []},
     "SETRANGE": {"args": ["key", "offset", "value"], "optional_args": []},
     # List operations commands
     "LPUSH": {"args": ["key", "element"], "optional_args": ["element ..."]},
+    "LPUSHX": {"args": ["key", "element"], "optional_args": ["element ..."]},
     "RPUSH": {"args": ["key", "element"], "optional_args": ["element ..."]},
+    "RPUSHX": {"args": ["key", "element"], "optional_args": ["element ..."]},
     "LPOP": {"args": ["key"], "optional_args": ["count"]},
     "RPOP": {"args": ["key"], "optional_args": ["count"]},
     "LLEN": {"args": ["key"], "optional_args": []},
+    "LPOS": {"args": ["key", "element"], "optional_args": ["RANK rank", "COUNT count", "MAXLEN maxlen"]},
     "LRANGE": {"args": ["key", "start", "stop"], "optional_args": []},
     "LINDEX": {"args": ["key", "index"], "optional_args": []},
+    "LINSERT": {"args": ["key", "BEFORE|AFTER", "pivot", "element"], "optional_args": []},
     "LSET": {"args": ["key", "index", "element"], "optional_args": []},
     "LTRIM": {"args": ["key", "start", "stop"], "optional_args": []},
+    "LREM": {"args": ["key", "count", "element"], "optional_args": []},
+    "LMOVE": {"args": ["source", "destination", "LEFT|RIGHT", "LEFT|RIGHT"], "optional_args": []},
+    "LMPOP": {"args": ["numkeys", "key", "LEFT|RIGHT"], "optional_args": ["COUNT count"]},
     "BLPOP": {"args": ["key", "timeout"], "optional_args": ["key ..."]},
     "BRPOP": {"args": ["key", "timeout"], "optional_args": ["key ..."]},
     "BLMOVE": {"args": ["source", "destination", "LEFT|RIGHT", "LEFT|RIGHT", "timeout"], "optional_args": []},
+    "BLMPOP": {"args": ["timeout", "numkeys", "key", "LEFT|RIGHT"], "optional_args": ["COUNT count"]},
     "BRPOPLPUSH": {"args": ["source", "destination", "timeout"], "optional_args": []},
+    "RPOPLPUSH": {"args": ["source", "destination"], "optional_args": []},
     # Hash operations commands
     "HSET": {"args": ["key", "field", "value"], "optional_args": ["field value ..."]},
     "HSETNX": {"args": ["key", "field", "value"], "optional_args": []},
@@ -107,6 +169,9 @@ REDIS_COMMANDS = {
     "HKEYS": {"args": ["key"], "optional_args": []},
     "HVALS": {"args": ["key"], "optional_args": []},
     "HINCRBY": {"args": ["key", "field", "increment"], "optional_args": []},
+    "HINCRBYFLOAT": {"args": ["key", "field", "float_increment"], "optional_args": []},
+    "HRANDFIELD": {"args": ["key"], "optional_args": ["count", "WITHVALUES"]},
+    "HMSET": {"args": ["key", "field", "value"], "optional_args": ["field value ..."]},
     "HSCAN": {"args": ["key", "cursor"], "optional_args": ["MATCH pattern", "COUNT count"]},
     # Set operations commands
     "SADD": {"args": ["key", "member"], "optional_args": ["member ..."]},
@@ -119,6 +184,13 @@ REDIS_COMMANDS = {
     "SINTER": {"args": ["key"], "optional_args": ["key ..."]},
     "SUNION": {"args": ["key"], "optional_args": ["key ..."]},
     "SDIFF": {"args": ["key"], "optional_args": ["key ..."]},
+    "SMISMEMBER": {"args": ["key", "member"], "optional_args": ["member ..."]},
+    "SINTERCARD": {"args": ["numkeys", "key"], "optional_args": ["key ...", "LIMIT limit"]},
+    "SMOVE": {"args": ["source", "destination", "member"], "optional_args": []},
+    "SINTERSTORE": {"args": ["destination", "key"], "optional_args": ["key ..."]},
+    "SUNIONSTORE": {"args": ["destination", "key"], "optional_args": ["key ..."]},
+    "SDIFFSTORE": {"args": ["destination", "key"], "optional_args": ["key ..."]},
+    "SADDEX": {"args": ["key", "seconds", "member"], "optional_args": ["member ..."]},
     "SSCAN": {"args": ["key", "cursor"], "optional_args": ["MATCH pattern", "COUNT count"]},
     # Sorted set operations commands
     "ZADD": {"args": ["key", "score", "member"], "optional_args": ["NX|XX", "score member ..."]},
@@ -133,6 +205,9 @@ REDIS_COMMANDS = {
     "ZINCRBY": {"args": ["key", "increment", "member"], "optional_args": []},
     "ZCOUNT": {"args": ["key", "min", "max"], "optional_args": []},
     "ZSCAN": {"args": ["key", "cursor"], "optional_args": ["MATCH pattern", "COUNT count"]},
+    # Blocking sorted set commands (historically crash-prone!)
+    "BZPOPMIN": {"args": ["key", "timeout"], "optional_args": ["key ..."]},
+    "BZPOPMAX": {"args": ["key", "timeout"], "optional_args": ["key ..."]},
     # Additional commands for Sorted Sets
     "ZDIFF": {"args": ["numkeys", "key"], "optional_args": ["key ...", "WITHSCORES"]},
     "ZDIFFSTORE": {"args": ["destination", "numkeys", "key"], "optional_args": ["key ..."]},
@@ -148,6 +223,10 @@ REDIS_COMMANDS = {
     "ZLEXCOUNT": {"args": ["key", "min", "max"], "optional_args": []},
     "ZMPOP": {
         "args": ["numkeys", "key", "MIN|MAX"],
+        "optional_args": ["key ...", "COUNT", "count"],
+    },
+    "BZMPOP": {
+        "args": ["timeout", "numkeys", "key", "MIN|MAX"],
         "optional_args": ["key ...", "COUNT", "count"],
     },
     "ZMSCORE": {"args": ["key", "member"], "optional_args": ["member ..."]},
@@ -205,17 +284,35 @@ REDIS_COMMANDS = {
     "AUTH": {"args": ["password"], "optional_args": ["username"]},
     "SELECT": {"args": ["index"], "optional_args": []},
     "CLIENT": {"args": ["subcommand"], "optional_args": ["arg", "arg ..."]},
+    "HELLO": {"args": [], "optional_args": ["protover", "AUTH username password", "SETNAME clientname"]},
     # Server
     "FLUSHDB": {"args": [], "optional_args": ["ASYNC", "SYNC"]},
     "FLUSHALL": {"args": [], "optional_args": ["ASYNC", "SYNC"]},
     "DBSIZE": {"args": [], "optional_args": []},
     "CONFIG": {"args": ["GET", "pattern"], "optional_args": []},
+    "CONFIG SET": {"args": ["parameter", "value"], "optional_args": []},
+    "CONFIG RESETSTAT": {"args": [], "optional_args": []},
     "MONITOR": {"args": [], "optional_args": []},
     "DEBUG": {"args": ["subcommand"], "optional_args": ["arg", "arg ..."]},
+    "SLOWLOG": {"args": ["subcommand"], "optional_args": ["count"]},
+    "MEMORY USAGE": {"args": ["key"], "optional_args": ["SAMPLES count"]},
     # Bitmap operations
     "BITCOUNT": {"args": ["key"], "optional_args": ["start", "end", "BYTE|BIT"]},
     "BITOP": {"args": ["operation", "destkey", "key"], "optional_args": ["key ..."]},
     "BITPOS": {"args": ["key", "bit"], "optional_args": ["start", "end", "BYTE|BIT"]},
+    "BITFIELD": {
+        "args": ["key"],
+        "optional_args": [
+            "GET bitfield_type bitfield_offset",
+            "SET bitfield_type bitfield_offset value",
+            "INCRBY bitfield_type bitfield_offset increment",
+            "OVERFLOW WRAP|SAT|FAIL",
+        ],
+    },
+    "BITFIELD_RO": {
+        "args": ["key"],
+        "optional_args": ["GET bitfield_type bitfield_offset"],
+    },
     "GETBIT": {"args": ["key", "offset"], "optional_args": []},
     "SETBIT": {"args": ["key", "offset", "value"], "optional_args": []},
     # HyperLogLog
@@ -236,17 +333,29 @@ REDIS_COMMANDS = {
             "WITHDIST",
             "WITHCOORD",
             "WITHHASH",
-            "COUNT",
-            "count",
+            "COUNT count",
             "ASC|DESC",
-            "STORE",
-            "key",
-            "STOREDIST",
-            "key",
+            "STORE key",
+            "STOREDIST key",
+        ],
+    },
+    "GEORADIUSBYMEMBER": {
+        "args": ["key", "member", "radius", "unit"],
+        "optional_args": [
+            "WITHDIST",
+            "WITHCOORD",
+            "WITHHASH",
+            "COUNT count",
+            "ASC|DESC",
+            "STORE key",
+            "STOREDIST key",
         ],
     },
     # Streams
-    "XADD": {"args": ["key", "ID", "field", "value"], "optional_args": ["field value ..."]},
+    "XADD": {
+        "args": ["key", "ID", "field", "value"],
+        "optional_args": ["field value ...", "MAXLEN|MINID count", "NOMKSTREAM"],
+    },
     "XRANGE": {"args": ["key", "start", "end"], "optional_args": ["COUNT", "count"]},
     "XREVRANGE": {"args": ["key", "end", "start"], "optional_args": ["COUNT", "count"]},
     "XLEN": {"args": ["key"], "optional_args": []},
@@ -304,6 +413,11 @@ REDIS_COMMANDS = {
         "args": ["key", "seconds", "field", "value"],
         "optional_args": ["field", "value ..."],
     },
+    "SHRINK": {"args": [], "optional_args": []},
+    # Dragonfly cluster commands
+    "DFLYCLUSTER": {"args": ["subcommand"], "optional_args": ["arg", "arg ..."]},
+    "DFLYCLUSTER MYID": {"args": [], "optional_args": []},
+    "DFLYCLUSTER GETSLOTINFO": {"args": ["SLOTS", "slot"], "optional_args": ["slot ..."]},
     # Rate Limiter commands from Dragonfly
     "CL.THROTTLE": {
         "args": ["key", "max_burst", "count_per_period", "period"],
@@ -425,6 +539,20 @@ REDIS_COMMANDS = {
             "num",
         ],
     },
+    "FT.ALTER": {"args": ["index", "SCHEMA ADD", "field_name", "field_type"], "optional_args": []},
+    "FT.AGGREGATE": {
+        "args": ["index", "query"],
+        "optional_args": [
+            "GROUPBY count field",
+            "REDUCE function count arg",
+            "SORTBY count field",
+            "APPLY expression AS name",
+            "LIMIT offset count",
+            "FILTER expression",
+        ],
+    },
+    "FT.CONFIG": {"args": ["GET|SET", "option"], "optional_args": ["value"]},
+    "FT.TAGVALS": {"args": ["index", "field_name"], "optional_args": []},
     "FT.SYNDUMP": {"args": ["index"], "optional_args": []},
     "FT.SYNUPDATE": {
         "args": ["index", "synonym_group_id", "term", "term ..."],
@@ -531,6 +659,7 @@ REDIS_COMMANDS = {
     "JSON.STRLEN": {"args": ["key"], "optional_args": ["path"]},
     "JSON.TOGGLE": {"args": ["key", "path"], "optional_args": []},
     "JSON.TYPE": {"args": ["key"], "optional_args": ["path"]},
+    "JSON.MERGE": {"args": ["key", "path", "json_value"], "optional_args": []},
     # Vector commands
     "VADD": {
         "args": ["key", "id", "vector"],
@@ -839,26 +968,257 @@ if EXCLUDED_COMMANDS:
 else:
     print("Info: No commands are excluded from fuzzing.")
 
+# ============================================================================
+# KEY POOL: Fixed set of keys for realistic cross-command interactions
+# ============================================================================
+# Using a small pool of reusable keys means commands will actually operate
+# on existing data (GET finds values SET created, RENAME operates on real keys, etc.)
+KEY_POOL_STRINGS = [f"fz:str:{i}" for i in range(10)]
+KEY_POOL_LISTS = [f"fz:list:{i}" for i in range(8)]
+KEY_POOL_HASHES = [f"fz:hash:{i}" for i in range(8)]
+KEY_POOL_SETS = [f"fz:set:{i}" for i in range(8)]
+KEY_POOL_ZSETS = [f"fz:zset:{i}" for i in range(8)]
+KEY_POOL_STREAMS = [f"fz:stream:{i}" for i in range(5)]
+KEY_POOL_JSON = [f"fz:json:{i}" for i in range(5)]
+KEY_POOL_GEO = [f"fz:geo:{i}" for i in range(4)]
+KEY_POOL_BF = [f"fz:bf:{i}" for i in range(3)]
+KEY_POOL_VECTORS = [f"fz:vec:{i}" for i in range(3)]
+KEY_POOL_ALL = (
+    KEY_POOL_STRINGS + KEY_POOL_LISTS + KEY_POOL_HASHES + KEY_POOL_SETS
+    + KEY_POOL_ZSETS + KEY_POOL_STREAMS + KEY_POOL_JSON + KEY_POOL_GEO
+    + KEY_POOL_BF + KEY_POOL_VECTORS
+)
+# Probability of using a pool key vs generating a random one
+KEY_POOL_RATIO = float(os.getenv("KEY_POOL_RATIO", "0.7"))
+
+FIELD_POOL = [f"field:{i}" for i in range(15)]
+MEMBER_POOL = [f"member:{i}" for i in range(15)]
+GROUP_POOL = [f"group:{i}" for i in range(5)]
+CONSUMER_POOL = [f"consumer:{i}" for i in range(5)]
+INDEX_POOL = [f"idx:{i}" for i in range(3)]
+
+
+def pool_key(pool=None):
+    """Return a key from pool with KEY_POOL_RATIO probability, else random."""
+    if pool is None:
+        pool = KEY_POOL_ALL
+    if random.random() < KEY_POOL_RATIO:
+        return random.choice(pool)
+    return "key:" + "".join(
+        random.choice("abcdefghijklmnopqrstuvwxyz0123456789")
+        for _ in range(random.randint(1, 10))
+    )
+
+
+def pool_field():
+    if random.random() < KEY_POOL_RATIO:
+        return random.choice(FIELD_POOL)
+    return "field:" + "".join(
+        random.choice("abcdefghijklmnopqrstuvwxyz0123456789")
+        for _ in range(random.randint(1, 10))
+    )
+
+
+def pool_member():
+    if random.random() < KEY_POOL_RATIO:
+        return random.choice(MEMBER_POOL)
+    return "member:" + "".join(
+        random.choice("abcdefghijklmnopqrstuvwxyz0123456789")
+        for _ in range(random.randint(1, 10))
+    )
+
+
+# ============================================================================
+# EDGE-CASE VALUES: Boundary values that historically trigger crashes
+# ============================================================================
+EDGE_CASE_INTEGERS = [
+    "0", "-1", "1",
+    "2147483647", "-2147483648",  # int32 boundaries
+    "2147483648", "-2147483649",  # int32 overflow
+    "9223372036854775807", "-9223372036854775808",  # int64 boundaries
+    "9223372036854775808", "-9223372036854775809",  # int64 overflow
+    "99999999999999999999999",  # huge number
+    "0x7FFFFFFF",  # hex format
+]
+
+EDGE_CASE_FLOATS = [
+    "0.0", "-0.0", "1.0", "-1.0",
+    "inf", "-inf", "+inf",
+    "nan", "NaN",
+    "1e308", "-1e308", "1e-308",
+    "1.7976931348623157e+308",  # DBL_MAX
+    "2.2250738585072014e-308",  # DBL_MIN
+    "0.1", "0.2", "0.3",  # floating point precision
+]
+
+EDGE_CASE_SCORES = [
+    "+inf", "-inf", "inf",
+    "0", "-0",
+    "nan",
+    "9223372036854775807",
+    "-9223372036854775808",
+    "(1", "(5",  # exclusive ranges
+    "-inf", "+inf",
+    "1e100", "-1e100",
+]
+
+EDGE_CASE_STRINGS = [
+    "",  # empty string
+    "\x00",  # null byte
+    "\x00\x00\x00",  # multiple null bytes
+    "A" * 1024,  # 1KB string
+    "B" * 65536,  # 64KB string
+    "C" * 131072,  # 128KB string
+    "\r\n\r\n",  # RESP-like delimiters
+    "*3\r\n$3\r\nSET\r\n$3\r\nkey\r\n$5\r\nvalue\r\n",  # embedded RESP
+    "\xff\xfe\xfd\xfc",  # high bytes
+    "\\",  # single backslash
+    "\"" * 100,  # many quotes
+]
+
+EDGE_CASE_STREAM_IDS = [
+    "*",  # auto-generate
+    "0-0",  # minimum
+    "$",  # last entry
+    ">",  # new entries (for XREADGROUP)
+    "0",
+    "18446744073709551615-18446744073709551615",  # max uint64
+    "9999999999999-9999999999999",
+    "0-1", "1-0", "1-1",
+]
+
+BITFIELD_TYPES = [
+    "u1", "u8", "u16", "u32", "u64",
+    "i1", "i8", "i16", "i32", "i64",
+    "u0", "i0",  # edge case - zero width
+    "u63", "i63",
+    "u7", "i7",
+]
+
+BITFIELD_OFFSETS = [
+    "0", "1", "7", "8", "15", "16", "31", "32", "63", "64",
+    "#0", "#1", "#2", "#3",  # bitfield offset with # prefix
+    "100", "1000", "65535",
+]
+
+
+def _deep_json(depth=60):
+    """Generate deeply nested JSON that can trigger stack overflow."""
+    s = '{"a":' * depth + '"val"' + '}' * depth
+    return s
+
+
+def _wide_json(width=50):
+    """Generate wide JSON object."""
+    fields = ",".join(f'"f{i}":{i}' for i in range(width))
+    return "{" + fields + "}"
+
+
+def _nested_array_json(depth=40):
+    """Generate deeply nested JSON arrays."""
+    return "[" * depth + "1" + "]" * depth
+
+
+EDGE_CASE_JSON = [
+    '{"key":"value"}',
+    '{"nested":{"deep":{"deeper":{"deepest":"value"}}}}',
+    '[]',
+    '{}',
+    'null',
+    'true',
+    'false',
+    '""',
+    '0',
+    '-1',
+    '1.5e10',
+    '[1,2,3,4,5]',
+    '{"arr":[1,"two",true,null,3.14]}',
+    _deep_json(64),
+    _wide_json(100),
+    _nested_array_json(50),
+    '{"special":"value\\nwith\\ttabs\\r\\nand\\\\slashes"}',
+    '{"unicode":"\\u0000\\u001f\\uffff"}',
+    '{"big_num":99999999999999999999999999999999}',
+    '{"empty_nested":{"a":{"b":{"c":{}}}}}',
+]
+
+EDGE_CASE_JSONPATH = [
+    "$",
+    "$.",
+    "$..",
+    "$..field",
+    "$[0]",
+    "$[-1]",
+    "$[0:10]",
+    "$[*]",
+    "$.*.field",
+    "$..['field']",
+    "$.field[?(@.value>10)]",
+    "$.arr[0,1,2]",
+    "$.arr[-1:]",
+    "$['key with spaces']",
+    "$['key.with.dots']",
+]
+
+# Config parameters that can be SET at runtime (for CONFIG SET fuzzing)
+CONFIG_PARAMS = [
+    ("maxmemory", lambda: random.choice(["0", "100mb", "1gb", "10gb", "100"])),
+    ("hz", lambda: str(random.randint(1, 500))),
+    ("databases", lambda: str(random.randint(1, 1024))),
+    ("maxclients", lambda: str(random.randint(1, 100000))),
+    ("tcp-backlog", lambda: str(random.randint(1, 65535))),
+    ("timeout", lambda: str(random.randint(0, 3600))),
+    ("tcp-keepalive", lambda: str(random.randint(0, 3600))),
+    ("list-max-listpack-size", lambda: str(random.randint(-5, 100))),
+    ("set-max-intset-entries", lambda: str(random.randint(0, 10000))),
+    ("zset-max-listpack-entries", lambda: str(random.randint(0, 10000))),
+    ("hash-max-listpack-entries", lambda: str(random.randint(0, 10000))),
+]
+
+# Lua scripts with various complexity levels for EVAL fuzzing
+EDGE_CASE_SCRIPTS = [
+    "return 1",
+    "return 'hello'",
+    "return {KEYS[1],ARGV[1]}",
+    "return redis.call('SET',KEYS[1],ARGV[1])",
+    "return redis.call('GET',KEYS[1])",
+    "local x = 0; for i=1,1000 do x = x + 1 end; return x",
+    "return redis.call('HGETALL',KEYS[1])",
+    "redis.call('SET',KEYS[1],'a'); return redis.call('GET',KEYS[1])",
+    # Nested calls
+    "redis.call('SET','lua:k1','v1'); redis.call('SET','lua:k2','v2'); return redis.call('MGET','lua:k1','lua:k2')",
+    # Error handling
+    "local ok,err = pcall(redis.call,'INVALID'); return err",
+    # Large return
+    "local t = {}; for i=1,100 do t[i] = 'item'..i end; return t",
+    # Type confusion
+    "redis.call('SET',KEYS[1],'notanumber'); return redis.call('INCR',KEYS[1])",
+]
+
+# Search field type specifications for FT.CREATE
+SEARCH_FIELD_TYPES = ["TEXT", "TAG", "NUMERIC", "GEO", "VECTOR"]
+SEARCH_FIELD_OPTIONS = {
+    "TEXT": ["SORTABLE", "NOINDEX", "NOSTEM", "WEIGHT 1.0", "PHONETIC dm:en"],
+    "TAG": ["SORTABLE", "NOINDEX", "SEPARATOR ,", "CASESENSITIVE", "WITHSUFFIXTRIE"],
+    "NUMERIC": ["SORTABLE", "NOINDEX"],
+    "GEO": ["SORTABLE", "NOINDEX"],
+    "VECTOR": ["ALGORITHM HNSW", "ALGORITHM FLAT"],
+}
+
+
 # Data types for random value generation
 DATA_TYPES = {
     "string": lambda: "".join(
         random.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789")
         for _ in range(random.randint(1, 20))
     ),
-    "integer": lambda: str(random.randint(-1000000, 1000000)),
-    "float": lambda: str(random.uniform(-1000000, 1000000)),
-    "key": lambda: "key:"
-    + "".join(
-        random.choice("abcdefghijklmnopqrstuvwxyz0123456789") for _ in range(random.randint(1, 10))
-    ),
-    "field": lambda: "field:"
-    + "".join(
-        random.choice("abcdefghijklmnopqrstuvwxyz0123456789") for _ in range(random.randint(1, 10))
-    ),
-    "member": lambda: "member:"
-    + "".join(
-        random.choice("abcdefghijklmnopqrstuvwxyz0123456789") for _ in range(random.randint(1, 10))
-    ),
+    "integer": lambda: random.choice(EDGE_CASE_INTEGERS) if random.random() < 0.3
+        else str(random.randint(-1000000, 1000000)),
+    "float": lambda: random.choice(EDGE_CASE_FLOATS) if random.random() < 0.3
+        else str(random.uniform(-1000000, 1000000)),
+    "key": lambda: pool_key(),
+    "field": lambda: pool_field(),
+    "member": lambda: pool_member(),
     "channel": lambda: "channel:"
     + "".join(
         random.choice("abcdefghijklmnopqrstuvwxyz0123456789") for _ in range(random.randint(1, 10))
@@ -868,7 +1228,8 @@ DATA_TYPES = {
         random.choice("abcdefghijklmnopqrstuvwxyz0123456789*?[]")
         for _ in range(random.randint(1, 10))
     ),
-    "score": lambda: str(random.uniform(-1000, 1000)),
+    "score": lambda: random.choice(EDGE_CASE_SCORES) if random.random() < 0.3
+        else str(random.uniform(-1000, 1000)),
     "index": lambda: str(random.randint(-100, 100)),
     "count": lambda: str(random.randint(1, 100)),
     "cursor": lambda: str(random.randint(0, 10000)),
@@ -909,7 +1270,7 @@ DATA_TYPES = {
         random.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789")
         for _ in range(random.randint(1, 50))
     ),
-    "script": lambda: "return {KEYS[1],ARGV[1]}",
+    "script": lambda: random.choice(EDGE_CASE_SCRIPTS),
     "numkeys": lambda: str(random.randint(0, 3)),
     "sha1": lambda: "".join(random.choice("0123456789abcdef") for _ in range(40)),
     "password": lambda: "".join(
@@ -922,7 +1283,8 @@ DATA_TYPES = {
     "latitude": lambda: str(random.uniform(-90, 90)),
     "radius": lambda: str(random.uniform(0, 100)),
     "unit": lambda: random.choice(["m", "km", "ft", "mi"]),
-    "ID": lambda: f"{random.randint(0, 1000)}-{random.randint(0, 1000)}",
+    "ID": lambda: random.choice(EDGE_CASE_STREAM_IDS) if random.random() < 0.3
+        else f"{random.randint(0, 1000)}-{random.randint(0, 1000)}",
     "operation": lambda: random.choice(["AND", "OR", "XOR", "NOT"]),
     "destkey": lambda: "key",
     "sourcekey": lambda: "key",
@@ -958,21 +1320,20 @@ DATA_TYPES = {
             "<password",
         ]
     ),
-    "groupname": lambda: "group:"
-    + "".join(random.choice("abcdefghijklmnopqrstuvwxyz") for _ in range(random.randint(3, 8))),
-    "consumername": lambda: "consumer:"
-    + "".join(random.choice("abcdefghijklmnopqrstuvwxyz") for _ in range(random.randint(3, 8))),
+    "groupname": lambda: random.choice(GROUP_POOL) if random.random() < KEY_POOL_RATIO
+        else "group:" + "".join(random.choice("abcdefghijklmnopqrstuvwxyz") for _ in range(random.randint(3, 8))),
+    "consumername": lambda: random.choice(CONSUMER_POOL) if random.random() < KEY_POOL_RATIO
+        else "consumer:" + "".join(random.choice("abcdefghijklmnopqrstuvwxyz") for _ in range(random.randint(3, 8))),
     "min-idle-time": lambda: str(random.randint(1, 10000)),
     "ms-unix-time": lambda: str(random.randint(1000000000, 2000000000)),
     "last-id": lambda: f"{random.randint(0, 1000)}-{random.randint(0, 1000)}",
     "weight": lambda: str(random.uniform(0.1, 10.0)),
     "limit": lambda: str(random.randint(1, 100)),
-    "destination": lambda: "dest:"
-    + "".join(random.choice("abcdefghijklmnopqrstuvwxyz") for _ in range(random.randint(3, 8))),
-    "dst": lambda: "dst:"
-    + "".join(random.choice("abcdefghijklmnopqrstuvwxyz") for _ in range(random.randint(3, 8))),
-    "src": lambda: "src:"
-    + "".join(random.choice("abcdefghijklmnopqrstuvwxyz") for _ in range(random.randint(3, 8))),
+    "destination": lambda: pool_key(),
+    "dst": lambda: pool_key(),
+    "src": lambda: pool_key(),
+    "source": lambda: pool_key(),
+    "newkey": lambda: pool_key(),
     "item": lambda: "item:"
     + "".join(
         random.choice("abcdefghijklmnopqrstuvwxyz0123456789") for _ in range(random.randint(1, 10))
@@ -1091,6 +1452,31 @@ DATA_TYPES = {
     "count_per_period": lambda: str(random.randint(10, 1000)),
     "period": lambda: str(random.randint(1, 3600)),
     "quantity": lambda: str(random.randint(1, 10)),
+    # Edge-case types for crash hunting
+    "json_value": lambda: random.choice(EDGE_CASE_JSON),
+    "bitfield_type": lambda: random.choice(BITFIELD_TYPES),
+    "bitfield_offset": lambda: random.choice(BITFIELD_OFFSETS),
+    "float_increment": lambda: random.choice(EDGE_CASE_FLOATS) if random.random() < 0.3
+        else str(random.uniform(-100, 100)),
+    "unix-time": lambda: str(random.choice([
+        0, 1, 2147483647, 2147483648, 4294967295, 9999999999,
+        random.randint(1000000000, 2000000000),
+    ])),
+    "unix-time-ms": lambda: str(random.choice([
+        0, 1, 2147483647000, 9999999999999,
+        random.randint(1000000000000, 2000000000000),
+    ])),
+    "protover": lambda: random.choice(["2", "3", "0", "1", "99"]),
+    "clientname": lambda: "client:" + "".join(
+        random.choice("abcdefghijklmnopqrstuvwxyz") for _ in range(random.randint(3, 8))
+    ),
+    "parameter": lambda: random.choice(CONFIG_PARAMS)[0],
+    "db": lambda: str(random.randint(0, 15)),
+    "pivot": lambda: pool_member(),
+    "rank": lambda: str(random.randint(-100, 100)),
+    "maxlen": lambda: str(random.randint(0, 1000)),
+    "field_name": lambda: pool_field(),
+    "field_type": lambda: random.choice(SEARCH_FIELD_TYPES),
 }
 
 # Mapping arguments to data types
@@ -1165,10 +1551,10 @@ ARG_TYPE_MAP = {
             "<password",
         ]
     ),
-    "groupname": lambda: "group:"
-    + "".join(random.choice("abcdefghijklmnopqrstuvwxyz") for _ in range(random.randint(3, 8))),
-    "consumername": lambda: "consumer:"
-    + "".join(random.choice("abcdefghijklmnopqrstuvwxyz") for _ in range(random.randint(3, 8))),
+    "groupname": lambda: random.choice(GROUP_POOL) if random.random() < KEY_POOL_RATIO
+        else "group:" + "".join(random.choice("abcdefghijklmnopqrstuvwxyz") for _ in range(random.randint(3, 8))),
+    "consumername": lambda: random.choice(CONSUMER_POOL) if random.random() < KEY_POOL_RATIO
+        else "consumer:" + "".join(random.choice("abcdefghijklmnopqrstuvwxyz") for _ in range(random.randint(3, 8))),
     "min-idle-time": lambda: str(random.randint(1, 10000)),
     "ms-unix-time": lambda: str(random.randint(1000000000, 2000000000)),
     "last-id": lambda: f"{random.randint(0, 1000)}-{random.randint(0, 1000)}",
@@ -1294,6 +1680,25 @@ ARG_TYPE_MAP = {
     "count_per_period": lambda: str(random.randint(10, 1000)),
     "period": lambda: str(random.randint(1, 3600)),
     "quantity": lambda: str(random.randint(1, 10)),
+    # Edge-case type mappings
+    "json_value": "json_value",
+    "bitfield_type": "bitfield_type",
+    "bitfield_offset": "bitfield_offset",
+    "float_increment": "float_increment",
+    "unix-time": "unix-time",
+    "unix-time-ms": "unix-time-ms",
+    "protover": "protover",
+    "clientname": "clientname",
+    "parameter": "parameter",
+    "db": "db",
+    "pivot": "pivot",
+    "source": "key",
+    "newkey": "key",
+    "rank": "rank",
+    "maxlen": "maxlen",
+    "field_name": "field_name",
+    "field_type": "field_type",
+    "ttl": "seconds",
 }
 
 
@@ -1368,3 +1773,368 @@ def load_input_dict():
                 except Exception as e:
                     print(f"Error loading input file {filename}: {e}")
     return input_values
+
+
+# ============================================================================
+# COMMAND SEQUENCE PATTERNS: Known crash-prone command combinations
+# ============================================================================
+# Each pattern is a function that returns a list of (command, [args]) tuples.
+# These represent sequences that historically triggered crashes in Dragonfly.
+
+def _seq_multi_exec_basic():
+    """Basic MULTI/EXEC transaction with mixed operations."""
+    k = pool_key(KEY_POOL_STRINGS)
+    return [
+        ("SET", [k, "value1"]),
+        ("MULTI", []),
+        ("SET", [k, "value2"]),
+        ("GET", [k]),
+        ("INCR", [pool_key(KEY_POOL_STRINGS)]),
+        ("EXEC", []),
+        ("GET", [k]),
+    ]
+
+
+def _seq_watch_multi():
+    """WATCH + MULTI/EXEC - atomicity gap testing."""
+    k = pool_key(KEY_POOL_STRINGS)
+    return [
+        ("SET", [k, "original"]),
+        ("WATCH", [k]),
+        ("MULTI", []),
+        ("SET", [k, "changed_in_tx"]),
+        ("GET", [k]),
+        ("EXEC", []),
+    ]
+
+
+def _seq_multi_eval():
+    """MULTI + EVAL + EXEC - historically crashes (#3230)."""
+    k = pool_key(KEY_POOL_STRINGS)
+    return [
+        ("SET", [k, "evaltest"]),
+        ("MULTI", []),
+        ("EVAL", ["return redis.call('GET',KEYS[1])", "1", k]),
+        ("SET", [k, "after_eval"]),
+        ("EXEC", []),
+    ]
+
+
+def _seq_rename_with_ops():
+    """RENAME during operations - atomicity issues (#5296)."""
+    k1 = pool_key(KEY_POOL_STRINGS)
+    k2 = pool_key(KEY_POOL_STRINGS)
+    return [
+        ("SET", [k1, "rename_test"]),
+        ("SET", [k2, "existing"]),
+        ("RENAME", [k1, k2]),
+        ("GET", [k2]),
+        ("TYPE", [k1]),
+    ]
+
+
+def _seq_blocking_rename():
+    """Blocking cmd + RENAME - deadlock potential (#6182)."""
+    lk = pool_key(KEY_POOL_LISTS)
+    lk2 = pool_key(KEY_POOL_LISTS)
+    return [
+        ("LPUSH", [lk, "elem1", "elem2", "elem3"]),
+        ("RPOPLPUSH", [lk, lk2]),
+        ("RENAME", [lk, lk2]),
+        ("LRANGE", [lk2, "0", "-1"]),
+    ]
+
+
+def _seq_json_deep_nested():
+    """Deep JSON operations - freeze/crash potential (#5028)."""
+    k = pool_key(KEY_POOL_JSON)
+    deep = _deep_json(50)
+    return [
+        ("JSON.SET", [k, "$", deep]),
+        ("JSON.GET", [k, "$"]),
+        ("JSON.TYPE", [k, "$"]),
+        ("JSON.OBJKEYS", [k, "$"]),
+        ("JSON.DEL", [k, "$"]),
+    ]
+
+
+def _seq_json_array_ops():
+    """JSON array operations - ARRPOP crash (#5026)."""
+    k = pool_key(KEY_POOL_JSON)
+    return [
+        ("JSON.SET", [k, "$", '{"arr":[1,2,3,4,5],"nested":{"arr":[10,20,30]}}']),
+        ("JSON.ARRAPPEND", [k, "$.arr", "6", "7"]),
+        ("JSON.ARRPOP", [k, "$.arr", "-1"]),
+        ("JSON.ARRPOP", [k, "$.arr", "0"]),
+        ("JSON.ARRTRIM", [k, "$.arr", "0", "1"]),
+        ("JSON.ARRINSERT", [k, "$.arr", "0", "99"]),
+        ("JSON.ARRINDEX", [k, "$.arr", "99"]),
+        ("JSON.ARRLEN", [k, "$.arr"]),
+    ]
+
+
+def _seq_json_merge():
+    """JSON.MERGE operations - crash potential."""
+    k = pool_key(KEY_POOL_JSON)
+    return [
+        ("JSON.SET", [k, "$", '{"a":1,"b":{"c":2},"d":[1,2]}']),
+        ("JSON.MERGE", [k, "$", '{"b":{"e":3},"f":"new"}']),
+        ("JSON.MERGE", [k, "$.b", '{"c":null}']),
+        ("JSON.GET", [k, "$"]),
+    ]
+
+
+def _seq_stream_consumer_group():
+    """Stream consumer group operations - corruption potential (#5255)."""
+    sk = pool_key(KEY_POOL_STREAMS)
+    grp = random.choice(GROUP_POOL)
+    cons = random.choice(CONSUMER_POOL)
+    return [
+        ("XADD", [sk, "*", "field1", "value1"]),
+        ("XADD", [sk, "*", "field2", "value2"]),
+        ("XADD", [sk, "*", "field3", "value3"]),
+        ("XGROUP CREATE", [sk, grp, "0", "MKSTREAM"]),
+        ("XREADGROUP", ["GROUP", grp, cons, "STREAMS", sk, ">"]),
+        ("XPENDING", [sk, grp]),
+        ("XAUTOCLAIM", [sk, grp, cons, "0", "0-0"]),
+        ("XACK", [sk, grp, "0-1"]),
+        ("XINFO GROUPS", [sk]),
+        ("XINFO STREAM", [sk, "FULL"]),
+    ]
+
+
+def _seq_stream_trim_edge():
+    """Stream XTRIM edge cases."""
+    sk = pool_key(KEY_POOL_STREAMS)
+    return [
+        ("XADD", [sk, "*", "f", "v1"]),
+        ("XADD", [sk, "*", "f", "v2"]),
+        ("XADD", [sk, "*", "f", "v3"]),
+        ("XTRIM", [sk, "MAXLEN", "0"]),
+        ("XLEN", [sk]),
+        ("XADD", [sk, "*", "f", "v4"]),
+        ("XTRIM", [sk, "MAXLEN", "1"]),
+    ]
+
+
+def _seq_bitfield_crash():
+    """BITFIELD with extreme values - segfault potential (#4988)."""
+    k = pool_key(KEY_POOL_STRINGS)
+    return [
+        ("SET", [k, "bitfield_test"]),
+        ("BITFIELD", [k, "SET", "u8", "0", "255"]),
+        ("BITFIELD", [k, "GET", "u8", "0"]),
+        ("BITFIELD", [k, "SET", "u64", "0", "18446744073709551615"]),
+        ("BITFIELD", [k, "INCRBY", "u8", "0", "200"]),
+        ("BITFIELD", [k, "SET", "i64", "0", "-9223372036854775808"]),
+        ("BITFIELD", [k, "INCRBY", "i64", "0", "9223372036854775807"]),
+        ("BITFIELD", [k, "SET", "u32", "#1", "4294967295"]),
+        ("BITFIELD", [k, "OVERFLOW", "SAT", "INCRBY", "u8", "0", "255"]),
+        ("BITFIELD", [k, "OVERFLOW", "WRAP", "INCRBY", "u8", "0", "255"]),
+    ]
+
+
+def _seq_search_create_query():
+    """FT.CREATE + data + FT.SEARCH - search crash potential (#4973)."""
+    idx = random.choice(INDEX_POOL)
+    hk1 = pool_key(KEY_POOL_HASHES)
+    hk2 = pool_key(KEY_POOL_HASHES)
+    return [
+        ("FT.CREATE", [idx, "ON", "HASH", "PREFIX", "1", "fz:hash:", "SCHEMA", "field:0", "TEXT", "SORTABLE", "field:1", "NUMERIC", "SORTABLE", "field:2", "TAG"]),
+        ("HSET", [hk1, "field:0", "hello world test", "field:1", "42", "field:2", "tag1,tag2"]),
+        ("HSET", [hk2, "field:0", "another document", "field:1", "99", "field:2", "tag3"]),
+        ("FT.SEARCH", [idx, "hello"]),
+        ("FT.SEARCH", [idx, "@field:1:[0 100]"]),
+        ("FT.SEARCH", [idx, "@field:2:{tag1|tag2}"]),
+        ("FT.SEARCH", [idx, "*", "SORTBY", "field:1", "ASC", "LIMIT", "0", "10"]),
+        ("FT.INFO", [idx]),
+        ("FT.DROPINDEX", [idx]),
+    ]
+
+
+def _seq_pfmerge_multi():
+    """PFMERGE across multiple keys - multi-shard crash (#5008)."""
+    keys = [pool_key(KEY_POOL_STRINGS) for _ in range(4)]
+    dest = pool_key(KEY_POOL_STRINGS)
+    return [
+        ("PFADD", [keys[0], "a", "b", "c"]),
+        ("PFADD", [keys[1], "d", "e", "f"]),
+        ("PFADD", [keys[2], "a", "d", "g"]),
+        ("PFADD", [keys[3], "h", "i", "j"]),
+        ("PFMERGE", [dest] + keys),
+        ("PFCOUNT", [dest]),
+    ]
+
+
+def _seq_geo_extreme():
+    """GEO with extreme coordinates - UB potential (#5629, #5634)."""
+    k = pool_key(KEY_POOL_GEO)
+    return [
+        ("GEOADD", [k, "0", "0", "origin"]),
+        ("GEOADD", [k, "180", "85.05112878", "northeast_max"]),
+        ("GEOADD", [k, "-180", "-85.05112878", "southwest_max"]),
+        ("GEOADD", [k, "179.999999", "89.999999", "near_pole"]),
+        ("GEODIST", [k, "origin", "northeast_max", "km"]),
+        ("GEORADIUS", [k, "0", "0", "20000", "km", "WITHCOORD", "WITHDIST", "ASC"]),
+        ("GEOSEARCH", [k, "FROMLONLAT", "0", "0", "BYRADIUS", "20000", "km", "COUNT", "100", "ASC"]),
+        ("GEORADIUSBYMEMBER", [k, "origin", "20000", "km", "WITHCOORD"]),
+    ]
+
+
+def _seq_multi_type_rename():
+    """RENAME between different data types - crash potential."""
+    sk = pool_key(KEY_POOL_STRINGS)
+    lk = pool_key(KEY_POOL_LISTS)
+    hk = pool_key(KEY_POOL_HASHES)
+    return [
+        ("SET", [sk, "string_value"]),
+        ("LPUSH", [lk, "list_elem"]),
+        ("HSET", [hk, "f1", "v1"]),
+        ("RENAME", [sk, lk]),  # string -> list key
+        ("TYPE", [lk]),
+        ("RENAME", [lk, hk]),  # now overwrite hash key
+        ("TYPE", [hk]),
+    ]
+
+
+def _seq_copy_operations():
+    """COPY command - relatively new (v1.30), less tested."""
+    k1 = pool_key(KEY_POOL_STRINGS)
+    k2 = pool_key(KEY_POOL_STRINGS)
+    lk = pool_key(KEY_POOL_LISTS)
+    lk2 = pool_key(KEY_POOL_LISTS)
+    return [
+        ("SET", [k1, "copy_source"]),
+        ("COPY", [k1, k2]),
+        ("COPY", [k1, k2, "REPLACE"]),
+        ("GET", [k2]),
+        ("LPUSH", [lk, "a", "b", "c"]),
+        ("COPY", [lk, lk2, "REPLACE"]),
+        ("LRANGE", [lk2, "0", "-1"]),
+    ]
+
+
+def _seq_sort_complex():
+    """Complex SORT operations."""
+    lk = pool_key(KEY_POOL_LISTS)
+    dest = pool_key(KEY_POOL_LISTS)
+    return [
+        ("LPUSH", [lk, "3", "1", "4", "1", "5", "9", "2", "6"]),
+        ("SORT", [lk, "ASC"]),
+        ("SORT", [lk, "DESC", "LIMIT", "0", "3"]),
+        ("SORT", [lk, "ALPHA"]),
+        ("SORT", [lk, "ASC", "STORE", dest]),
+        ("LRANGE", [dest, "0", "-1"]),
+    ]
+
+
+def _seq_hash_field_expiry():
+    """Hash field expiry - Dragonfly-specific, potential edge cases."""
+    hk = pool_key(KEY_POOL_HASHES)
+    return [
+        ("HSET", [hk, "f1", "v1", "f2", "v2", "f3", "v3"]),
+        ("HEXPIRE", [hk, "1"]),
+        ("HSETEX", [hk, "10", "f4", "v4"]),
+        ("HGET", [hk, "f1"]),
+        ("HGETALL", [hk]),
+        ("HDEL", [hk, "f2"]),
+        ("HLEN", [hk]),
+    ]
+
+
+def _seq_eval_complex():
+    """Complex EVAL scenarios - Lua crash potential (CVE-2024-31449)."""
+    k = pool_key(KEY_POOL_STRINGS)
+    return [
+        ("SET", [k, "lua_test"]),
+        ("EVAL", ["local x = redis.call('GET',KEYS[1]); redis.call('SET',KEYS[1],x..'_modified'); return redis.call('GET',KEYS[1])", "1", k]),
+        ("EVAL", ["local t = {}; for i=1,100 do t[i] = redis.call('INCR',KEYS[1]) end; return t", "1", pool_key(KEY_POOL_STRINGS)]),
+        ("EVAL", ["return redis.call('TYPE',KEYS[1])", "1", k]),
+    ]
+
+
+def _seq_zset_blocking():
+    """Blocking zset operations - crash potential (#4356)."""
+    zk = pool_key(KEY_POOL_ZSETS)
+    zk2 = pool_key(KEY_POOL_ZSETS)
+    return [
+        ("ZADD", [zk, "1.0", "m1", "2.0", "m2", "3.0", "m3"]),
+        ("ZPOPMIN", [zk]),
+        ("ZPOPMAX", [zk]),
+        ("ZADD", [zk2, "10", "a", "20", "b"]),
+        ("ZRANGESTORE", [zk, zk2, "0", "-1"]),
+        ("ZINTERSTORE", [pool_key(KEY_POOL_ZSETS), "2", zk, zk2]),
+        ("ZUNIONSTORE", [pool_key(KEY_POOL_ZSETS), "2", zk, zk2, "WEIGHTS", "1", "2"]),
+    ]
+
+
+def _seq_multi_discard():
+    """MULTI + DISCARD (instead of EXEC)."""
+    k = pool_key(KEY_POOL_STRINGS)
+    return [
+        ("SET", [k, "before_tx"]),
+        ("MULTI", []),
+        ("SET", [k, "in_tx"]),
+        ("DISCARD", []),
+        ("GET", [k]),
+    ]
+
+
+def _seq_set_operations():
+    """Complex set operations with multiple keys."""
+    s1 = pool_key(KEY_POOL_SETS)
+    s2 = pool_key(KEY_POOL_SETS)
+    s3 = pool_key(KEY_POOL_SETS)
+    dest = pool_key(KEY_POOL_SETS)
+    return [
+        ("SADD", [s1, "a", "b", "c", "d"]),
+        ("SADD", [s2, "c", "d", "e", "f"]),
+        ("SADD", [s3, "a", "d", "f", "g"]),
+        ("SINTERSTORE", [dest, s1, s2, s3]),
+        ("SUNIONSTORE", [dest, s1, s2]),
+        ("SDIFFSTORE", [dest, s1, s2]),
+        ("SINTERCARD", ["3", s1, s2, s3, "LIMIT", "2"]),
+        ("SMOVE", [s1, s2, "a"]),
+    ]
+
+
+def _seq_dump_restore():
+    """DUMP + RESTORE - serialization edge cases."""
+    k = pool_key(KEY_POOL_STRINGS)
+    return [
+        ("SET", [k, "dump_test_value"]),
+        ("DUMP", [k]),
+        # RESTORE with invalid serialized data
+        ("RESTORE", [pool_key(KEY_POOL_STRINGS), "0", "invalid_serialized_data"]),
+    ]
+
+
+# All sequence pattern generators
+COMMAND_SEQUENCES = [
+    _seq_multi_exec_basic,
+    _seq_watch_multi,
+    _seq_multi_eval,
+    _seq_rename_with_ops,
+    _seq_blocking_rename,
+    _seq_json_deep_nested,
+    _seq_json_array_ops,
+    _seq_json_merge,
+    _seq_stream_consumer_group,
+    _seq_stream_trim_edge,
+    _seq_bitfield_crash,
+    _seq_search_create_query,
+    _seq_pfmerge_multi,
+    _seq_geo_extreme,
+    _seq_multi_type_rename,
+    _seq_copy_operations,
+    _seq_sort_complex,
+    _seq_hash_field_expiry,
+    _seq_eval_complex,
+    _seq_zset_blocking,
+    _seq_multi_discard,
+    _seq_set_operations,
+    _seq_dump_restore,
+]
+
+# Probability of inserting a sequence pattern into a test case (0-1)
+SEQUENCE_RATIO = float(os.getenv("SEQUENCE_RATIO", "0.4"))
