@@ -1,0 +1,22 @@
+SET fz:str:0 lua_test
+EVAL "return redis.call('GET',KEYS[1])" 1 fz:str:0
+EVAL "redis.call('SET',KEYS[1],'modified'); return redis.call('GET',KEYS[1])" 1 fz:str:0
+EVAL "local t = {}; for i=1,125 do t = {nested=t} end; return t" 0
+EVAL "return cjson.encode({key='value',arr={1,2,3},nested={a={b='c'}}})" 0
+EVAL "local s = '{'; for i=1,50 do s = s..'\"k\":{' end; s = s..'\"v\":1'; for i=1,50 do s = s..'}' end; s = s..'}'; local ok,r = pcall(cjson.decode,s); return {ok,tostring(r)}" 0
+EVAL "return cmsgpack.pack({1,2,3,'hello',true,false})" 0
+EVAL "return struct.pack('I4',4294967295)" 0
+EVAL "return bit.bor(0xFF,0xFF00)" 0
+EVAL "return redis.sha1hex(string.rep('A',100000))" 0
+EVAL "for i=1,20 do redis.call('HSET',KEYS[1],'field'..i,'value'..i) end; return redis.call('HGETALL',KEYS[1])" 1 fz:hash:0
+EVAL "redis.call('XADD',KEYS[1],'*','f','v1'); redis.call('XADD',KEYS[1],'*','f','v2'); return redis.call('XRANGE',KEYS[1],'-','+')" 1 fz:stream:0
+EVAL "redis.call('BITFIELD',KEYS[1],'SET','u64','0','18446744073709551615'); return redis.call('BITFIELD',KEYS[1],'GET','u64','0')" 1 fz:str:1
+EVAL "local ok,err = pcall(redis.call,'INVALID'); return {ok,tostring(err)}" 0
+EVAL "return redis.error_reply('custom error')" 0
+EVAL "return redis.status_reply('OK')" 0
+MULTI
+EVAL "return redis.call('SET',KEYS[1],'in_multi')" 1 fz:str:0
+EVAL "return redis.call('GET',KEYS[1])" 1 fz:str:0
+EXEC
+EVALSHA 0000000000000000000000000000000000000000 1 fz:str:0
+SCRIPT EXISTS 0000000000000000000000000000000000000000

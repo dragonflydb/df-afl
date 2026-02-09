@@ -1176,23 +1176,179 @@ CONFIG_PARAMS = [
 ]
 
 # Lua scripts with various complexity levels for EVAL fuzzing
+# Organized by attack surface / crash category
 EDGE_CASE_SCRIPTS = [
+    # ===== BASIC =====
     "return 1",
     "return 'hello'",
     "return {KEYS[1],ARGV[1]}",
     "return redis.call('SET',KEYS[1],ARGV[1])",
     "return redis.call('GET',KEYS[1])",
-    "local x = 0; for i=1,1000 do x = x + 1 end; return x",
-    "return redis.call('HGETALL',KEYS[1])",
+
+    # ===== MULTI-COMMAND CHAINS (state transitions across shards) =====
     "redis.call('SET',KEYS[1],'a'); return redis.call('GET',KEYS[1])",
-    # Nested calls
     "redis.call('SET','lua:k1','v1'); redis.call('SET','lua:k2','v2'); return redis.call('MGET','lua:k1','lua:k2')",
-    # Error handling
+    # Chain many commands in single script
+    "for i=1,20 do redis.call('SET','lua:chain:'..i,i) end; local r={}; for i=1,20 do r[i]=redis.call('GET','lua:chain:'..i) end; return r",
+    # Mix data structure types in one script
+    "redis.call('SET',KEYS[1],'str'); redis.call('LPUSH','lua:list','a','b'); redis.call('SADD','lua:set','x','y'); redis.call('ZADD','lua:zset',1,'m'); return {redis.call('GET',KEYS[1]),redis.call('LRANGE','lua:list',0,-1),redis.call('SMEMBERS','lua:set')}",
+    # Overwrite key with different type
+    "redis.call('SET',KEYS[1],'string_val'); redis.call('DEL',KEYS[1]); redis.call('LPUSH',KEYS[1],'list_elem'); return redis.call('TYPE',KEYS[1])",
+
+    # ===== ERROR HANDLING (pcall, error propagation) =====
     "local ok,err = pcall(redis.call,'INVALID'); return err",
-    # Large return
-    "local t = {}; for i=1,100 do t[i] = 'item'..i end; return t",
-    # Type confusion
+    "local ok,err = pcall(redis.call,'SET'); return tostring(err)",
+    # pcall chain
+    "local ok1,r1 = pcall(redis.call,'SET',KEYS[1],'v'); local ok2,r2 = pcall(redis.call,'INCR',KEYS[1]); return {ok1,ok2,tostring(r2)}",
+    # error_reply and status_reply
+    "return redis.error_reply('custom error message')",
+    "return redis.status_reply('custom status')",
+    # pcall with wrong argument count
+    "local ok,err = pcall(redis.call,'SET','only_key'); return {ok, tostring(err)}",
+    # Error after partial success
+    "redis.call('SET',KEYS[1],'good'); local ok,err = pcall(redis.call,'LPUSH',KEYS[1],'fail_on_string'); return {redis.call('GET',KEYS[1]), ok, tostring(err)}",
+
+    # ===== TYPE CONFUSION (operate on wrong types) =====
     "redis.call('SET',KEYS[1],'notanumber'); return redis.call('INCR',KEYS[1])",
+    "redis.call('SET',KEYS[1],'hello'); local ok,e = pcall(redis.call,'LPUSH',KEYS[1],'x'); return {ok,tostring(e)}",
+    "redis.call('LPUSH',KEYS[1],'elem'); local ok,e = pcall(redis.call,'INCR',KEYS[1]); return {ok,tostring(e)}",
+    "redis.call('SADD',KEYS[1],'m1'); local ok,e = pcall(redis.call,'GET',KEYS[1]); return {ok,tostring(e)}",
+
+    # ===== LARGE RETURN VALUES (stack depth / memory pressure) =====
+    "local t = {}; for i=1,100 do t[i] = 'item'..i end; return t",
+    "local t = {}; for i=1,1000 do t[i] = string.rep('x',100) end; return t",
+    # Deeply nested tables (approach 128-level limit)
+    "local t = {val='leaf'}; for i=1,120 do t = {nested=t} end; return t",
+    # Wide + deep
+    "local t = {}; for i=1,50 do t[i] = {}; for j=1,50 do t[i][j] = i*100+j end end; return t",
+
+    # ===== LOOPS (CPU pressure, timeout edge cases) =====
+    "local x = 0; for i=1,1000 do x = x + 1 end; return x",
+    "local x = 0; for i=1,100000 do x = x + i end; return x",
+    # String building loop (memory pressure)
+    "local s = ''; for i=1,1000 do s = s .. 'x' end; return s",
+    "local s = ''; for i=1,10000 do s = s .. string.char(math.random(65,90)) end; return #s",
+
+    # ===== CJSON LIBRARY (JSON encode/decode edge cases) =====
+    "return cjson.encode({key='value',num=42,arr={1,2,3}})",
+    "return cjson.encode(cjson.decode('{\"a\":1,\"b\":[1,2,3],\"c\":null}'))",
+    # Deep JSON nesting via cjson
+    "local s = '{'; for i=1,60 do s = s..'\"a\":{' end; s = s..'\"v\":1'; for i=1,60 do s = s..'}' end; s = s..'}'; local ok,r = pcall(cjson.decode,s); return {ok,tostring(r)}",
+    # Invalid JSON
+    "local ok,err = pcall(cjson.decode,'{invalid}'); return {ok,tostring(err)}",
+    "local ok,err = pcall(cjson.decode,''); return {ok,tostring(err)}",
+    "local ok,err = pcall(cjson.decode,string.rep('{',200)); return {ok,tostring(err)}",
+    # Encode special values
+    "local ok,err = pcall(cjson.encode,{val=1/0}); return {ok,tostring(err)}",
+    "local ok,err = pcall(cjson.encode,{val=0/0}); return {ok,tostring(err)}",
+    # Round-trip stress
+    "local d = cjson.decode('{\"nums\":[1,1.5,1e10,-1e-10,0]}'); d.nums[6] = 9999999999999999; return cjson.encode(d)",
+
+    # ===== CMSGPACK LIBRARY =====
+    "return cmsgpack.pack({1,2,3,'hello',true,false})",
+    "local packed = cmsgpack.pack({key='val',n=42}); return cmsgpack.unpack(packed)",
+    # Pack large data
+    "local t = {}; for i=1,500 do t[i] = string.rep('a',i) end; local p = cmsgpack.pack(t); return #p",
+    # Unpack invalid data
+    "local ok,err = pcall(cmsgpack.unpack,'\\xff\\xfe\\xfd'); return {ok,tostring(err)}",
+    "local ok,err = pcall(cmsgpack.unpack,''); return {ok,tostring(err)}",
+
+    # ===== STRUCT LIBRARY (binary packing) =====
+    "return struct.pack('I4',4294967295)",
+    "return struct.pack('i4',-2147483648)",
+    "return {struct.unpack('I4I4',struct.pack('I4I4',12345,67890))}",
+    # Pack/unpack edge cases
+    "return struct.pack('I8',0)",
+    "local ok,err = pcall(struct.pack,'I4',-1); return {ok,tostring(err)}",
+    "local ok,err = pcall(struct.unpack,'I4','ab'); return {ok,tostring(err)}",
+
+    # ===== BIT LIBRARY =====
+    "return bit.bor(0xFF,0xFF00)",
+    "return bit.band(0xFFFF,0x0F0F)",
+    "return bit.tohex(bit.bxor(0xDEAD,0xBEEF))",
+    "return bit.lshift(1,31)",
+    "return bit.rshift(-1,1)",
+    "return bit.tobit(2^40 + 123)",
+
+    # ===== SHA1 HASH =====
+    "return redis.sha1hex('hello world')",
+    "return redis.sha1hex('')",
+    "return redis.sha1hex(string.rep('A',1000000))",
+
+    # ===== REDIS.CALL WITH COMPLEX COMMANDS =====
+    "return redis.call('HGETALL',KEYS[1])",
+    # HSET + HGETALL in loop
+    "for i=1,20 do redis.call('HSET',KEYS[1],'field'..i,'value'..i) end; return redis.call('HGETALL',KEYS[1])",
+    # Sorted set operations
+    "for i=1,10 do redis.call('ZADD',KEYS[1],math.random()*100,'member'..i) end; return redis.call('ZRANGEBYSCORE',KEYS[1],'-inf','+inf','WITHSCORES')",
+    # Stream operations from Lua
+    "redis.call('XADD',KEYS[1],'*','f1','v1'); redis.call('XADD',KEYS[1],'*','f2','v2'); return redis.call('XRANGE',KEYS[1],'-','+')",
+    # JSON from Lua
+    "redis.call('JSON.SET',KEYS[1],'$',cjson.encode({name='test',arr={1,2,3}})); return redis.call('JSON.GET',KEYS[1],'$')",
+    # BITFIELD from Lua
+    "return redis.call('BITFIELD',KEYS[1],'SET','u8','0','255','GET','u8','0')",
+    "return redis.call('BITFIELD',KEYS[1],'SET','u64','0','18446744073709551615')",
+    # RENAME from Lua (cross-key)
+    "redis.call('SET',KEYS[1],'rename_src'); redis.call('SET',KEYS[2],'rename_dst'); redis.call('RENAME',KEYS[1],KEYS[2]); return redis.call('GET',KEYS[2])",
+    # SORT from Lua
+    "redis.call('LPUSH',KEYS[1],'3','1','4','1','5'); return redis.call('SORT',KEYS[1],'ASC')",
+    # COPY from Lua
+    "redis.call('SET',KEYS[1],'copy_val'); redis.call('COPY',KEYS[1],KEYS[2],'REPLACE'); return redis.call('GET',KEYS[2])",
+
+    # ===== DRAGONFLY-SPECIFIC FUNCTIONS =====
+    # dragonfly.ihash
+    "local ok,r = pcall(dragonfly.ihash,0,KEYS[1],false); return {ok,tostring(r)}",
+    # dragonfly.randstr
+    "local ok,r = pcall(dragonfly.randstr,16); return {ok,tostring(r)}",
+    "local ok,r = pcall(dragonfly.randstr,5,8); return {ok,tostring(r)}",
+
+    # ===== KEYS/ARGV EDGE CASES =====
+    # Access non-existent KEYS/ARGV indices
+    "return KEYS[999]",
+    "return ARGV[999]",
+    # Empty KEYS
+    "return #KEYS",
+    # Use KEYS as table
+    "local k = KEYS; return #k",
+    # Modify KEYS (should this be allowed?)
+    "KEYS[1] = 'overwritten'; return KEYS[1]",
+
+    # ===== STRING OPERATIONS (memory edge cases) =====
+    # Large string construction
+    "return string.rep('A',65536)",
+    "return string.rep('\\0',1024)",
+    # String format edge cases
+    "return string.format('%d',2^53)",
+    "return string.format('%.20f',1/3)",
+    # Pattern matching
+    "return string.find(string.rep('a',10000),'aaa')",
+    "return string.gsub(string.rep('abc',1000),'b','B')",
+
+    # ===== MATH EDGE CASES =====
+    "return math.huge",
+    "return -math.huge",
+    "return tostring(0/0)",
+    "return math.maxinteger or 2^53",
+    "return 2^53 + 1",
+    "return 2^63",
+
+    # ===== TABLE MANIPULATION EDGE CASES =====
+    # Lua 5.1 compat functions
+    "local t = {1,2,3}; return table.getn(t)",
+    "local t = {}; table.foreach({a=1,b=2}, function(k,v) t[#t+1]=k..':'..v end); return t",
+    # unpack large table
+    "local t = {}; for i=1,200 do t[i]=i end; return unpack(t)",
+
+    # ===== SCRIPT FLAGS (Dragonfly-specific) =====
+    # These scripts have special Dragonfly flags embedded
+    "--!df flags=allow-undeclared-keys\nredis.call('SET','undeclared:key1','value1'); return redis.call('GET','undeclared:key1')",
+    "--!df flags=disable-atomicity\nfor i=1,10 do redis.call('SET','noatomic:'..i,i) end; return 'done'",
+
+    # ===== MULTI-KEY OPERATIONS (shard interaction) =====
+    # Operations that touch many different keys
+    "for i=1,10 do redis.call('SET',KEYS[1]..':'..i,i) end; local r={}; for i=1,10 do r[i]=redis.call('GET',KEYS[1]..':'..i) end; return r",
+    # DEL multiple keys
+    "for i=1,5 do redis.call('SET','lua:del:'..i,'v') end; return redis.call('DEL','lua:del:1','lua:del:2','lua:del:3','lua:del:4','lua:del:5')",
 ]
 
 # Search field type specifications for FT.CREATE
@@ -2109,6 +2265,214 @@ def _seq_dump_restore():
     ]
 
 
+# ===== LUA-FOCUSED SEQUENCE PATTERNS =====
+
+def _seq_eval_cjson_stress():
+    """EVAL with cjson encode/decode stress - memory + parsing edge cases."""
+    k = pool_key(KEY_POOL_JSON)
+    return [
+        ("JSON.SET", [k, "$", '{"data":[1,2,3],"nested":{"a":{"b":{"c":"deep"}}}}']),
+        ("EVAL", [
+            "local raw = redis.call('JSON.GET',KEYS[1],'$'); "
+            "local decoded = cjson.decode(raw); "
+            "decoded[1].extra = string.rep('x',10000); "
+            "redis.call('JSON.SET',KEYS[1],'$',cjson.encode(decoded[1])); "
+            "return redis.call('JSON.GET',KEYS[1],'$')",
+            "1", k
+        ]),
+        ("EVAL", [
+            "local s = '{'; for i=1,50 do s = s..'\"k'..i..'\":{' end; "
+            "s = s..'\"v\":1'; for i=1,50 do s = s..'}' end; s = s..'}'; "
+            "local ok,r = pcall(cjson.decode,s); "
+            "if ok then redis.call('JSON.SET',KEYS[1],'$',cjson.encode(r)) end; "
+            "return {ok,type(r)}",
+            "1", k
+        ]),
+    ]
+
+
+def _seq_eval_multi_type_ops():
+    """EVAL operating on multiple data types simultaneously."""
+    sk = pool_key(KEY_POOL_STRINGS)
+    lk = pool_key(KEY_POOL_LISTS)
+    hk = pool_key(KEY_POOL_HASHES)
+    zk = pool_key(KEY_POOL_ZSETS)
+    return [
+        ("EVAL", [
+            "redis.call('SET',KEYS[1],'str_val'); "
+            "redis.call('LPUSH',KEYS[2],'a','b','c'); "
+            "redis.call('HSET',KEYS[3],'f1','v1','f2','v2'); "
+            "redis.call('ZADD',KEYS[4],1,'m1',2,'m2'); "
+            "return {"
+            "redis.call('TYPE',KEYS[1]),"
+            "redis.call('TYPE',KEYS[2]),"
+            "redis.call('TYPE',KEYS[3]),"
+            "redis.call('TYPE',KEYS[4])"
+            "}",
+            "4", sk, lk, hk, zk
+        ]),
+        # Now do type-confused operations
+        ("EVAL", [
+            "local results = {}; "
+            "local ok1,e1 = pcall(redis.call,'INCR',KEYS[2]); results[1] = {ok1,tostring(e1)}; "
+            "local ok2,e2 = pcall(redis.call,'LPUSH',KEYS[1],'x'); results[2] = {ok2,tostring(e2)}; "
+            "local ok3,e3 = pcall(redis.call,'ZADD',KEYS[3],1,'m'); results[3] = {ok3,tostring(e3)}; "
+            "return results",
+            "4", sk, lk, hk, zk
+        ]),
+    ]
+
+
+def _seq_eval_rename_in_lua():
+    """EVAL with RENAME inside - cross-key atomicity stress."""
+    k1 = pool_key(KEY_POOL_STRINGS)
+    k2 = pool_key(KEY_POOL_STRINGS)
+    k3 = pool_key(KEY_POOL_STRINGS)
+    return [
+        ("SET", [k1, "val1"]),
+        ("SET", [k2, "val2"]),
+        ("EVAL", [
+            "redis.call('RENAME',KEYS[1],KEYS[2]); "
+            "redis.call('SET',KEYS[1],'new_val'); "
+            "redis.call('RENAME',KEYS[2],KEYS[3]); "
+            "return {redis.call('GET',KEYS[1]),redis.call('GET',KEYS[2]),redis.call('GET',KEYS[3])}",
+            "3", k1, k2, k3
+        ]),
+    ]
+
+
+def _seq_eval_deep_tables():
+    """EVAL returning deeply nested tables - stack depth limit testing."""
+    k = pool_key(KEY_POOL_STRINGS)
+    return [
+        ("SET", [k, "deep_test"]),
+        # Approach the 128-level limit
+        ("EVAL", [
+            "local t = {val='leaf'}; "
+            "for i=1,125 do t = {nested=t} end; "
+            "return t",
+            "1", k
+        ]),
+        # Exceed the 128-level limit
+        ("EVAL", [
+            "local t = {val='leaf'}; "
+            "for i=1,200 do t = {nested=t} end; "
+            "return t",
+            "1", k
+        ]),
+    ]
+
+
+def _seq_eval_memory_pressure():
+    """EVAL scripts that create memory pressure."""
+    k = pool_key(KEY_POOL_STRINGS)
+    return [
+        # Build large strings
+        ("EVAL", [
+            "local s = ''; for i=1,20000 do s = s .. string.char(math.random(65,90)) end; "
+            "redis.call('SET',KEYS[1],s); return #s",
+            "1", k
+        ]),
+        # Large table
+        ("EVAL", [
+            "local t = {}; for i=1,5000 do t[i] = string.rep('v',100) end; "
+            "return #t",
+            "1", k
+        ]),
+        # Pack/unpack stress
+        ("EVAL", [
+            "local t = {}; for i=1,200 do t[i] = cmsgpack.pack({i,string.rep('d',i)}) end; "
+            "local total = 0; for i=1,200 do local d = cmsgpack.unpack(t[i]); total = total + d[1] end; "
+            "return total",
+            "1", k
+        ]),
+    ]
+
+
+def _seq_eval_bitfield_from_lua():
+    """EVAL calling BITFIELD - combines Lua + bitfield crash surfaces."""
+    k = pool_key(KEY_POOL_STRINGS)
+    return [
+        ("EVAL", [
+            "redis.call('SET',KEYS[1],'\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00'); "
+            "redis.call('BITFIELD',KEYS[1],'SET','u64','0','18446744073709551615'); "
+            "local r = redis.call('BITFIELD',KEYS[1],'GET','u64','0'); "
+            "redis.call('BITFIELD',KEYS[1],'INCRBY','i64','0','9223372036854775807'); "
+            "return r",
+            "1", k
+        ]),
+        ("EVAL", [
+            "for i=0,7 do redis.call('BITFIELD',KEYS[1],'SET','u8','#'..i,255-i) end; "
+            "local r = {}; for i=0,7 do r[i+1] = redis.call('BITFIELD',KEYS[1],'GET','u8','#'..i) end; "
+            "return r",
+            "1", k
+        ]),
+    ]
+
+
+def _seq_eval_stream_ops():
+    """EVAL with stream operations - complex state from Lua."""
+    sk = pool_key(KEY_POOL_STREAMS)
+    return [
+        ("EVAL", [
+            "for i=1,5 do redis.call('XADD',KEYS[1],'*','idx',i,'data','val'..i) end; "
+            "local len = redis.call('XLEN',KEYS[1]); "
+            "local range = redis.call('XRANGE',KEYS[1],'-','+'); "
+            "redis.call('XTRIM',KEYS[1],'MAXLEN','2'); "
+            "return {len, redis.call('XLEN',KEYS[1]), range}",
+            "1", sk
+        ]),
+    ]
+
+
+def _seq_eval_pcall_chain():
+    """EVAL with nested pcall chains - error propagation stress."""
+    k = pool_key(KEY_POOL_STRINGS)
+    return [
+        ("EVAL", [
+            "local results = {}; "
+            "local cmds = {'SET','GET','INCR','LPUSH','SADD','ZADD','HSET','DEL','TYPE','RENAME'}; "
+            "for i,cmd in ipairs(cmds) do "
+            "  local ok,r = pcall(redis.call,cmd,KEYS[1]); "
+            "  results[i] = {cmd,ok,tostring(r)} "
+            "end; "
+            "return results",
+            "1", k
+        ]),
+    ]
+
+
+def _seq_evalsha_invalid():
+    """EVALSHA with invalid/corrupted SHA - error handling edge cases."""
+    k = pool_key(KEY_POOL_STRINGS)
+    return [
+        ("SET", [k, "evalsha_test"]),
+        # Valid-looking but non-existent SHA
+        ("EVALSHA", ["0000000000000000000000000000000000000000", "1", k]),
+        # Short SHA
+        ("EVALSHA", ["abc", "0"]),
+        # Non-hex SHA
+        ("EVALSHA", ["zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz", "1", k]),
+        # SCRIPT EXISTS check
+        ("SCRIPT", ["EXISTS", "0000000000000000000000000000000000000000"]),
+    ]
+
+
+def _seq_multi_with_eval():
+    """MULTI wrapping EVAL - transaction + scripting interaction (#3230)."""
+    k1 = pool_key(KEY_POOL_STRINGS)
+    k2 = pool_key(KEY_POOL_STRINGS)
+    return [
+        ("SET", [k1, "multi_eval_v1"]),
+        ("MULTI", []),
+        ("EVAL", ["return redis.call('GET',KEYS[1])", "1", k1]),
+        ("SET", [k2, "between_evals"]),
+        ("EVAL", ["redis.call('SET',KEYS[1],'modified_by_eval'); return redis.call('GET',KEYS[1])", "1", k1]),
+        ("EXEC", []),
+        ("GET", [k1]),
+    ]
+
+
 # All sequence pattern generators
 COMMAND_SEQUENCES = [
     _seq_multi_exec_basic,
@@ -2134,6 +2498,17 @@ COMMAND_SEQUENCES = [
     _seq_multi_discard,
     _seq_set_operations,
     _seq_dump_restore,
+    # Lua-focused sequences
+    _seq_eval_cjson_stress,
+    _seq_eval_multi_type_ops,
+    _seq_eval_rename_in_lua,
+    _seq_eval_deep_tables,
+    _seq_eval_memory_pressure,
+    _seq_eval_bitfield_from_lua,
+    _seq_eval_stream_ops,
+    _seq_eval_pcall_chain,
+    _seq_evalsha_invalid,
+    _seq_multi_with_eval,
 ]
 
 # Probability of inserting a sequence pattern into a test case (0-1)
